@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Search Puzzle</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(135deg, #f0f4ff, #dbe7ff);
+      margin: 0;
+      padding: 40px;
+      color: #333;
+    }
+
+    h1 {
+      color: #2a4eff;
+      margin-bottom: 25px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+      letter-spacing: 2px;
+    }
+
+    .container {
+      display: flex;
+      gap: 40px;
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    #wordSearch {
+      display: grid;
+      grid-template-columns: repeat(12, 35px);
+      grid-template-rows: repeat(12, 35px);
+      gap: 5px;
+      user-select: none;
+    }
+
+    .cell {
+      width: 35px;
+      height: 35px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 2px solid #b0c4ff;
+      border-radius: 6px;
+      background-color: #f8faff;
+      font-weight: bold;
+      font-size: 18px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .cell:hover {
+      transform: scale(1.1);
+      background-color: #dce7ff;
+    }
+
+    .selected {
+      background-color: #ffeb3b;
+      color: #000;
+    }
+
+    .error {
+      background-color: #f08080;
+      color: white;
+    }
+
+    .found {
+      background-color: #90ee90;
+      color: #000;
+    }
+
+    .word-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+
+    .word-list h2 {
+      margin-bottom: 10px;
+      color: #2a4eff;
+      text-align: center;
+    }
+
+    .word-list ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .word-list li {
+      font-size: 18px;
+      padding: 5px 0;
+    }
+
+    .found-word {
+      text-decoration: line-through;
+      color: #4caf50;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Word Search Puzzle</h1>
+  <div class="container">
+    <div id="wordSearch"></div>
+    <div class="word-list">
+      <h2>Palabras a encontrar</h2>
+      <ul id="wordList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const gridSize = 12;
+    const words = ["PYTHON", "CODIGO", "HTML", "JUEGO", "SCRIPT", "VARIABLE", "FUNCION"];
+    const directions = [
+      {x:1, y:0},{x:0, y:1},{x:1, y:1},{x:-1, y:0},{x:0, y:-1},{x:-1, y:-1},{x:1, y:-1},{x:-1, y:1}
+    ];
+
+    const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(""));
+    const wordPositions = [];
+
+    function placeWord(word) {
+      let placed = false;
+      while (!placed) {
+        const dir = directions[Math.floor(Math.random() * directions.length)];
+        const row = Math.floor(Math.random() * gridSize);
+        const col = Math.floor(Math.random() * gridSize);
+
+        let fits = true;
+        for (let i = 0; i < word.length; i++) {
+          const newRow = row + i*dir.y;
+          const newCol = col + i*dir.x;
+          if(newRow<0 || newRow>=gridSize || newCol<0 || newCol>=gridSize) { fits=false; break; }
+          if(grid[newRow][newCol]!="" && grid[newRow][newCol]!==word[i]) fits=false;
+        }
+        if(fits) {
+          for (let i = 0; i < word.length; i++) {
+            const newRow = row + i*dir.y;
+            const newCol = col + i*dir.x;
+            grid[newRow][newCol] = word[i];
+          }
+          wordPositions.push({word,row,col,dir});
+          placed = true;
+        }
+      }
+    }
+
+    words.forEach(placeWord);
+
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    for(let r=0;r<gridSize;r++){
+      for(let c=0;c<gridSize;c++){
+        if(grid[r][c]==="") grid[r][c] = letters[Math.floor(Math.random()*letters.length)];
+      }
+    }
+
+    const wordSearch = document.getElementById("wordSearch");
+    const wordList = document.getElementById("wordList");
+
+    words.forEach(word=>{
+      const li=document.createElement("li");
+      li.textContent=word;
+      li.id=`word-${word}`;
+      wordList.appendChild(li);
+    });
+
+    for(let r=0;r<gridSize;r++){
+      for(let c=0;c<gridSize;c++){
+        const cell=document.createElement("div");
+        cell.classList.add("cell");
+        cell.textContent=grid[r][c];
+        cell.dataset.row=r;
+        cell.dataset.col=c;
+        wordSearch.appendChild(cell);
+      }
+    }
+
+    let isMouseDown=false;
+    let selectedCells=[];
+
+    function clearSelection() {
+      selectedCells.forEach(c=>c.classList.remove("selected","error"));
+      selectedCells=[];
+    }
+
+    wordSearch.addEventListener("mousedown", (e)=>{
+      if(e.target.classList.contains("cell")){
+        isMouseDown=true;
+        clearSelection();
+        e.target.classList.add("selected");
+        selectedCells.push(e.target);
+      }
+    });
+
+    wordSearch.addEventListener("mouseover", (e)=>{
+      if(isMouseDown && e.target.classList.contains("cell")){
+        if(!selectedCells.includes(e.target)){
+          e.target.classList.add("selected");
+          selectedCells.push(e.target);
+        }
+      }
+    });
+
+    document.addEventListener("mouseup", ()=>{
+      if(isMouseDown){
+        isMouseDown=false;
+        checkSelection();
+      }
+    });
+
+    function checkSelection(){
+      const letters = selectedCells.map(c=>c.textContent).join("");
+      const reversed = letters.split("").reverse().join("");
+
+      let matchedWord = null;
+      for(const w of words){
+        if(letters===w || reversed===w){
+          matchedWord=w;
+          break;
+        }
+      }
+
+      if(matchedWord){
+        selectedCells.forEach(c=>c.classList.add("found"));
+        document.getElementById(`word-${matchedWord}`).classList.add("found-word");
+      } else {
+        selectedCells.forEach(c=>c.classList.add("error"));
+        setTimeout(clearSelection, 500); // borra selección después de 0.5s
+        return;
+      }
+
+      selectedCells=[];
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+
